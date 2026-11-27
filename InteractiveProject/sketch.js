@@ -218,12 +218,7 @@ function attack () {
   fill(255, 0, 0);
   circle(70, 830, 30);               //NOTE: REPLACE WITH ASSET
 
-  noStroke();
-  fill(150, 0, 0);
-  rect((width/2) + 500, 900, 170, 30);
-  enemyPercent = enemyHP / 400;
-  fill(255, 200, 0);
-  rect((width/2 + 500) - (85 - (enemyPercent * 85)), 900, (enemyPercent * 170), 30);
+  enemyBars();
 
   let damage;
   if (choiceLevel == 3) {
@@ -395,12 +390,7 @@ function spare () {
   fill(255, 0, 0);
   circle(70, 830, 30);                //NOTE: REPLACE WITH ASSET
 
-  noStroke();
-  fill(150, 0, 0);
-  rect((width/2) + 500, 900, 170, 30);
-  mercyPercent = mercy / 100;
-  fill(255, 200, 0);
-  rect((width/2 + 500) - (85 - (mercyPercent * 85)), 900, (mercyPercent * 170), 30);
+  enemyBars();
 
   if (choiceLevel == 3) {
     if (mercy == 100) {
@@ -410,8 +400,6 @@ function spare () {
       choiceLevel = 2;
     }
   }
-
-
 }
 
 function defend () {
@@ -426,7 +414,34 @@ function defend () {
   defending = true;
 }
 
+function enemyBars () {
+  //HEALTH BAR 
+  noStroke();
+  fill(150, 0, 0);
+  rect((width/2) + 350, 900, 170, 40);
+  enemyPercent = enemyHP / 400;
+  fill(0, 255, 0);
+  rect((width/2 + 350) - (85 - (enemyPercent * 85)), 900, (enemyPercent * 170), 40);
 
+  //MERCY BAR
+  noStroke();
+  fill(150, 0, 0);
+  rect((width/2) + 550, 900, 170, 40);
+  mercyPercent = mercy / 100;
+  fill(255, 200, 0);
+  rect((width/2 + 550) - (85 - (mercyPercent * 85)), 900, (mercyPercent * 170), 40);
+}
+
+
+
+
+
+let cycle = 1;
+let seconds = 0;
+let iframes = false;
+let iframeDuration;
+let TPgain = true;
+let TPduration;
 
 function EnemyTurn () {
   //creates attack box
@@ -468,13 +483,24 @@ function EnemyTurn () {
   noStroke();
   circle(playerX, playerY, 30);               //NOTE: REPLACE WITH ASSET
 
-  //enemy attack
-  //check if player is hit/graze
+  enemyAttack(cycle);
+
+  if (iframeDuration < seconds ) {
+    iframes = false;
+  }
+  if (TPduration < seconds) {
+    TPgain = true;
+  }
 
   //duration of attack
   duration = duration + 1;
+  seconds = duration/30;
 
-  if (duration/30 == 10) {
+  if (seconds == 12) {
+    cycle = cycle + 1;
+    if (cycle > 3) {
+      cycle = 1;
+    }
     turnPart = 0;
     duration = 0;
 
@@ -483,8 +509,143 @@ function EnemyTurn () {
 
     defending = false;
     playerChoice = 0;
+
+    TPgain = true;
+    iframes = false;
   }
 }
+
+let attackX;
+let attackY;
+let beamDuration;
+let popUps = [];
+let addPop = [];
+let damaged = false;
+
+function enemyAttack (i) {
+  text(iframes, 100, 100);
+  // resets attack patterns
+  if (duration == 0) {
+    //refreshes popUps at start of fight
+    popUps = [];
+  }
+
+  if (i == 1) {
+    // Attack 1 - Horizontal Beams
+    if (seconds % 2 == 0) {
+      attackX = 720;
+      attackY = random([225, 325, 425, 525]);
+      //adds to list of popUps
+      addPop = [attackX, attackY, seconds];
+      popUps.push(addPop);
+
+    }
+    for (let x = 0; x < popUps.length; x++) {
+      if (popUps[x][2] + 3 > seconds) {
+        if (popUps[x][2] + .5 > seconds) {
+          fill(80);
+          rect(attackX, attackY, 400, 100);
+        } else {
+          fill(255);
+          rect(attackX, attackY, 400, 100);
+          if (playerY > popUps[x][1] - 55 && playerY < popUps[x][1] + 55) {
+            if (iframes == false && popUps[x][2] + 2 > seconds) {
+              playerDamage(38);
+              iframes = true;
+              iframeDuration = seconds + 2;
+            }
+          }
+        }
+      }
+    }
+
+  } else if (i == 2) {
+    //Attack 2 - Diving Birds
+    if (seconds % .5 == 0) {
+      attackX = random(620, 820);
+      attackY = 130;
+      //adds to list of popUps
+      addPop = [attackX, attackY, seconds];
+      popUps.push(addPop);
+    }
+    for (let x = 0; x < popUps.length; x++) {
+      if (popUps[x][1] < 630) {
+        fill(255);
+        circle(popUps[x][0], popUps[x][1], 50);
+        circle(popUps[x][0] + 130, popUps[x][1], 50);
+        circle(popUps[x][0] - 130, popUps[x][1], 50);
+        if (iframes == false) {
+          if (dist(playerX, playerY, popUps[x][0], popUps[x][1]) < 40) {
+            damaged = true;
+          } else if (dist(playerX, playerY, popUps[x][0] + 130, popUps[x][1]) < 40) {
+            damaged = true;
+          } else if (dist(playerX, playerY, popUps[x][0] - 130, popUps[x][1]) < 40) {
+            damaged = true;
+          }
+        }
+        if (damaged == true) {
+          playerDamage(24);
+          damaged = false;
+          iframes = true;
+          iframeDuration = seconds + 2;
+        }
+        
+        popUps[x][1] = popUps[x][1] + 12;
+      }
+    }
+
+  } else {
+    // Attack 3 - Map PopUps
+    //spawns new one each .5 seconds
+    if (seconds % 0.5 == 0) {
+      attackX = random(535, 905);
+      attackY = random(190, 560);
+      //adds to list of popUps
+      addPop = [attackX, attackY, seconds];
+      popUps.push(addPop);
+    }
+    //cycles through all popUps to make them all
+    for (let x = 0; x < popUps.length; x++) {
+      // only spawns popUp for 3 seconds before despawning it
+      if (popUps[x][2] + 3 > seconds) {
+
+        //grey indicator so player has time to dodge
+        if (popUps[x][2] + .3 > seconds) {
+          fill(80);
+          circle(popUps[x][0], popUps[x][1], 40);
+        } else {
+          //damage and TP gain checks using distance
+          if (dist(playerX, playerY, popUps[x][0], popUps[x][1]) < 50 && iframes == false) {
+
+            if (dist(playerX, playerY, popUps[x][0], popUps[x][1]) < 30) {
+              playerDamage(30);
+              iframes = true;
+              iframeDuration = seconds + 2;
+            } else {
+              if (TPgain == true) {
+                TP = TP + 4;
+                TPgain = false;
+                TPduration = seconds + 1;
+              }
+            }
+          }
+          fill(255);
+          circle(popUps[x][0], popUps[x][1], 40);
+        }
+      }
+    }
+  }
+}
+
+function playerDamage (i) {
+  if (defending == true) {
+    playerHP = playerHP - i/2;
+  } else {
+    playerHP = playerHP - i;
+  }
+}
+
+
 
 
 let endMessage;
