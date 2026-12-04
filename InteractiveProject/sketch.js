@@ -29,7 +29,16 @@ let shiftAct = false;
 
 let defending = false;
 
-
+let turnNum = 0;
+let turnText = [
+  'You feel watched.',
+  'Its eyes darted around in all directions...',
+  'Lights flicker across its body.',
+  'You feel uncomfortable near it...',
+  'Its lights pierce the darkness around you.',
+  'The hum of technology radiates from it.'
+];
+let actText;
 
 function preload () {
 
@@ -38,7 +47,7 @@ function preload () {
 function setup () {
   //centering canvas to web window
   let gameWorld = createCanvas(1440, 1080);
-  gameWorld.position((windowWidth-width)/2, 0);
+  gameWorld.position((windowWidth-width)/2, (windowHeight-height)/2);
 
   //additional setup
   rectMode(CENTER);
@@ -47,16 +56,22 @@ function setup () {
 
 function draw () {
   constantUI();
-  endGame();
 
   //turn choice
   if (turnPart == 0) {
     PlayerTurn();
   }
+  if (turnPart == 0.5) {
+    choiceDialogue();
+  }
   if (turnPart == 1) {
     EnemyTurn();
     choiceLevel = 1;
     buttonLock = false;
+  }
+
+  if (turnPart == -1) {
+    endGame();
   }
 }
 
@@ -109,13 +124,12 @@ function constantUI () {
   textStyle(ITALIC);
   text('%', 65, 270);
 
-
   //player stats
   if (turnPart == 0) {
     playerBorder = [0, 255, 255];
     playerPosition = 700;
   }
-  if (turnPart == 1) {
+  if (turnPart == 0.5 || turnPart == 1) {
     playerBorder = 50;
     playerPosition = 750;
   }
@@ -134,7 +148,18 @@ function constantUI () {
   fill(0, 255, 255);
   rect((width/2 + 100) - (85 - (playerPercentHP * 85)), playerPosition - 30, (playerPercentHP * 170), 20);
 
+  // ADD KRIS SYMBOL
+  fill(255);
+  noStroke();
+  textStyle(BOLD);
+  textSize(35);
+  textAlign(LEFT);
+  text('KRIS', width/2 - 140, playerPosition - 30);
 
+  textSize(20);
+  text('HP', width/2 - 20, playerPosition - 22);
+  text(playerHP + ' / 160', width/2 + 55, playerPosition - 50);
+  
   //text box
   fill(0);
   stroke(255);
@@ -181,6 +206,8 @@ function PlayerTurn () {
   stroke(255, 240, 0);
   rect(width/2 + buttonX[playerChoice], 715, 50, 40);
 
+
+
   //if enter is clicked, checks the index to run correct button
   if (choiceLevel >= 2) {
 
@@ -195,6 +222,13 @@ function PlayerTurn () {
     } else if (playerChoice == 4) {
       defend();
     }
+  } else {
+    fill(255);
+    noStroke();
+    textStyle(BOLD);
+    textSize(35);
+    textAlign(LEFT);
+    text(turnText[turnNum], 100, 840);
   }
 }
 
@@ -224,20 +258,21 @@ function attack () {
   if (choiceLevel == 3) {
     let crit = random(1, 10);
     if (crit == 10) {
-      damage = random(90, 100);
+      damage = round(random(90, 100));
     } else {
-       damage = random(45, 55);
+       damage = round(random(45, 55));
     }
     enemyHP = enemyHP - damage;
-    turnPart = 1;
+    turnPart = 0.5;
+    actText = 'You hit the Flock for ' + damage + ' Damage!';
   }
 }
 
 let actions = [
   //[name, TP cost, description]
-  ['Check', 0, 'enemy information', 0],
-  ['Disconnect', 16, '16 TP, disconnect camera', 30],
-  ['Shutdown', 100, '100 TP, shut it down', 100],
+  ['Check', 0, 'enemy information', 0, 'The Flock, mechanical monstrosity staring at you. 30 Defense, 12 Attack.'],
+  ['Disconnect', 16, '16 TP, disconnect camera', 30, 'You disconnected some wires! It began to move slower.'],
+  ['Shutdown', 100, '100 TP, shut it down', 100, 'You overloaded it, the Flock suddenly shuts down!'],
 ]
 
 function act () {
@@ -284,7 +319,9 @@ function act () {
   text(actions[actSelect][2], 1200, 840, 200);
 
   if (choiceLevel == 3 && TP >= actions[actSelect][1]) {
-    turnPart = 1;
+    turnPart = 0.5;
+    actText = actions[actSelect][4];
+
     TP = TP - actions[actSelect][1];
     mercy = mercy + actions[actSelect][3];
     if (mercy > 100) {
@@ -359,7 +396,9 @@ function item () {
   text(itemList[itemSelect][3], 1200, 840, 200);
 
   if (choiceLevel == 3) {
-    turnPart = 1;
+    turnPart = 0.5;
+    actText = 'You ate the ' + itemList[itemSelect][0];
+
     if (itemList[itemSelect][2] == 1) {
       TP = TP + itemList[itemSelect][1];
       if (TP > 100) {
@@ -395,7 +434,9 @@ function spare () {
   if (choiceLevel == 3) {
     if (mercy == 100) {
       mercyCheck = true;
-      turnPart = 1;
+      turnPart = 0.5;
+
+      actText = 'You spared the Flock.'
     } else {
       choiceLevel = 2;
     }
@@ -410,7 +451,8 @@ function defend () {
 
   // ADD ANIMATION 
   
-  turnPart = 1;
+  turnPart = 0.5;
+  actText = 'You defended, halved incoming damage this turn.'
   defending = true;
 }
 
@@ -430,6 +472,27 @@ function enemyBars () {
   mercyPercent = mercy / 100;
   fill(255, 200, 0);
   rect((width/2 + 550) - (85 - (mercyPercent * 85)), 900, (mercyPercent * 170), 40);
+}
+
+
+let timer = 0;
+
+function choiceDialogue () {
+  timer++
+  if (timer/30 > 5) {
+    if (playerHP <= 0 || mercyCheck == true || enemyHP <= 0) {
+      turnPart = -1;
+    } else {
+      turnPart = 1;
+    }
+  }
+
+  fill(255);
+  noStroke();
+  textStyle(BOLD);
+  textSize(35);
+  textAlign(LEFT); 
+  text(actText, 100, 840);
 }
 
 
@@ -503,6 +566,7 @@ function EnemyTurn () {
     }
     turnPart = 0;
     duration = 0;
+    timer = 0;
 
     playerX = 720;
     playerY = 375;
@@ -512,6 +576,11 @@ function EnemyTurn () {
 
     TPgain = true;
     iframes = false;
+
+    turnNum++
+    if (turnNum > 5) {
+      turnNum = 0;
+    }
   }
 }
 
@@ -523,7 +592,6 @@ let addPop = [];
 let damaged = false;
 
 function enemyAttack (i) {
-  text(iframes, 100, 100);
   // resets attack patterns
   if (duration == 0) {
     //refreshes popUps at start of fight
@@ -607,27 +675,18 @@ function enemyAttack (i) {
     //cycles through all popUps to make them all
     for (let x = 0; x < popUps.length; x++) {
       // only spawns popUp for 3 seconds before despawning it
-      if (popUps[x][2] + 3 > seconds) {
+      if (popUps[x][2] + 4 > seconds) {
 
         //grey indicator so player has time to dodge
-        if (popUps[x][2] + .3 > seconds) {
+        if (popUps[x][2] + .5 > seconds) {
           fill(80);
           circle(popUps[x][0], popUps[x][1], 40);
         } else {
           //damage and TP gain checks using distance
-          if (dist(playerX, playerY, popUps[x][0], popUps[x][1]) < 50 && iframes == false) {
-
-            if (dist(playerX, playerY, popUps[x][0], popUps[x][1]) < 30) {
+          if (dist(playerX, playerY, popUps[x][0], popUps[x][1]) < 30 && iframes == false) {
               playerDamage(30);
               iframes = true;
               iframeDuration = seconds + 2;
-            } else {
-              if (TPgain == true) {
-                TP = TP + 4;
-                TPgain = false;
-                TPduration = seconds + 1;
-              }
-            }
           }
           fill(255);
           circle(popUps[x][0], popUps[x][1], 40);
@@ -651,18 +710,17 @@ function playerDamage (i) {
 let endMessage;
 
 function endGame () {
-  if (playerHP <= 0 || mercyCheck == true || enemyHP <= 0) {
-    turnPart = -1
-    if (playerHP <= 0) {
-      endMessage = 'GAME OVER'
-    } else if (mercyCheck == true) {
-      endMessage = 'YOU WIN! You spared the Flock'
-    } else if (enemyHP <= 0) {
-      endMessage = 'YOU WIN! You defeated the Flock'
-    }
-    background(0);
-    fill(255);
-    textSize(80);
-    text(endMessage, width/2, height/2);
+  if (playerHP <= 0) {
+    endMessage = 'GAME OVER'
+  } else if (mercyCheck == true) {
+    endMessage = 'YOU WIN! You spared the Flock'
+  } else if (enemyHP <= 0) {
+    endMessage = 'YOU WIN! You defeated the Flock'
   }
+  background(0);
+  noStroke();
+  textAlign(CENTER);
+  fill(255);
+  textSize(80);
+  text(endMessage, width/2, height/2);
 }
