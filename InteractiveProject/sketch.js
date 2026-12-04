@@ -479,7 +479,9 @@ let timer = 0;
 
 function choiceDialogue () {
   timer++
+  //duration of dialogue is 5 seconds by dividing the timer (added every frame) by frame rate, to get the seconds elapsed
   if (timer/30 > 5) {
+    //checks all end game possibities before enemy turn starts
     if (playerHP <= 0 || mercyCheck == true || enemyHP <= 0) {
       turnPart = -1;
     } else {
@@ -498,13 +500,11 @@ function choiceDialogue () {
 
 
 
-
+//enemy turn variables declared
 let cycle = 1;
 let seconds = 0;
 let iframes = false;
 let iframeDuration;
-let TPgain = true;
-let TPduration;
 
 function EnemyTurn () {
   //creates attack box
@@ -548,11 +548,9 @@ function EnemyTurn () {
 
   enemyAttack(cycle);
 
+  //checks how long its beenm since player has gotten hit to remove iframes
   if (iframeDuration < seconds ) {
     iframes = false;
-  }
-  if (TPduration < seconds) {
-    TPgain = true;
   }
 
   //duration of attack
@@ -560,10 +558,13 @@ function EnemyTurn () {
   seconds = duration/30;
 
   if (seconds == 12) {
+    //cycles to the next attack, preparing for the next enemy turn
     cycle = cycle + 1;
     if (cycle > 3) {
       cycle = 1;
     }
+
+    //resetting all variables needed for player's turn
     turnPart = 0;
     duration = 0;
     timer = 0;
@@ -574,7 +575,6 @@ function EnemyTurn () {
     defending = false;
     playerChoice = 0;
 
-    TPgain = true;
     iframes = false;
 
     turnNum++
@@ -584,6 +584,8 @@ function EnemyTurn () {
   }
 }
 
+
+//enemy attack variables
 let attackX;
 let attackY;
 let beamDuration;
@@ -609,13 +611,16 @@ function enemyAttack (i) {
 
     }
     for (let x = 0; x < popUps.length; x++) {
+      //each beam only runs for 3 seconds
       if (popUps[x][2] + 3 > seconds) {
+        //first .5 seconds, it is grey and cannot damage as an indicator
         if (popUps[x][2] + .5 > seconds) {
           fill(80);
           rect(attackX, attackY, 400, 100);
         } else {
           fill(255);
           rect(attackX, attackY, 400, 100);
+          //checks if player is within the Y coordinates of the beam to damage them
           if (playerY > popUps[x][1] - 55 && playerY < popUps[x][1] + 55) {
             if (iframes == false && popUps[x][2] + 2 > seconds) {
               playerDamage(38);
@@ -632,16 +637,20 @@ function enemyAttack (i) {
     if (seconds % .5 == 0) {
       attackX = random(620, 820);
       attackY = 130;
-      //adds to list of popUps
+      //adds to list of popUps, remembering all of them
       addPop = [attackX, attackY, seconds];
       popUps.push(addPop);
     }
     for (let x = 0; x < popUps.length; x++) {
+      //only spawns the projectiles while they are lower than Y 630
       if (popUps[x][1] < 630) {
+        //creates 3 projectiles aligned on the same Y coords
         fill(255);
         circle(popUps[x][0], popUps[x][1], 50);
         circle(popUps[x][0] + 130, popUps[x][1], 50);
         circle(popUps[x][0] - 130, popUps[x][1], 50);
+
+        //checks the player's coordinates to the coords of all 3 projectiles
         if (iframes == false) {
           if (dist(playerX, playerY, popUps[x][0], popUps[x][1]) < 40) {
             damaged = true;
@@ -651,6 +660,7 @@ function enemyAttack (i) {
             damaged = true;
           }
         }
+        //damage dealt if player is hit by any of them
         if (damaged == true) {
           playerDamage(24);
           damaged = false;
@@ -658,6 +668,7 @@ function enemyAttack (i) {
           iframeDuration = seconds + 2;
         }
         
+        //adds to the Y coordinate of the projectile, letting it move each frame
         popUps[x][1] = popUps[x][1] + 12;
       }
     }
@@ -682,7 +693,7 @@ function enemyAttack (i) {
           fill(80);
           circle(popUps[x][0], popUps[x][1], 40);
         } else {
-          //damage and TP gain checks using distance
+          //damage check by seeing how far the player is from the circles
           if (dist(playerX, playerY, popUps[x][0], popUps[x][1]) < 30 && iframes == false) {
               playerDamage(30);
               iframes = true;
@@ -697,6 +708,7 @@ function enemyAttack (i) {
 }
 
 function playerDamage (i) {
+  //called when player is hit, checks whether player defended this turn to deal corresponding damage
   if (defending == true) {
     playerHP = playerHP - i/2;
   } else {
@@ -710,6 +722,7 @@ function playerDamage (i) {
 let endMessage;
 
 function endGame () {
+  //ran if one of these conditions are met; if else to filter which condition was met
   if (playerHP <= 0) {
     endMessage = 'GAME OVER'
   } else if (mercyCheck == true) {
@@ -717,6 +730,8 @@ function endGame () {
   } else if (enemyHP <= 0) {
     endMessage = 'YOU WIN! You defeated the Flock'
   }
+
+  //black background with corresponding text to how fight ended
   background(0);
   noStroke();
   textAlign(CENTER);
