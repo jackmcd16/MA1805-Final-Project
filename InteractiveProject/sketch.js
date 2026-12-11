@@ -7,28 +7,29 @@ let playerPercentHP;
 
 let playerX = 720;
 let playerY = 375;
+let playerPosition;
+let playerBorder;
+let defending = false;
 
+//enemy stats
 let enemyHP = 400;
 let mercy = 0;
 let mercyCheck = false;
 
-let playerPosition;
-let playerBorder;
 
+//turn stats
 let turnPart = 0;
 let duration = 0;
 
 let playerChoice = 0;
 let shiftChoice = false;
-
 let choiceLevel = 1;
 let buttonLock = false;
 
 let actSelect = 0;
 let shiftAct = false;
 
-let defending = false;
-
+//turn dialogue
 let turnNum = 0;
 let turnText = [
   'You feel watched.',
@@ -40,21 +41,30 @@ let turnText = [
 ];
 let actText;
 
-function preload () {
+let backgroundMusic; 
 
+//preload all needed sprites and audio
+function preload () {
+  backgroundMusic = loadSound('media/BGmusic.mp3')
 }
 
 function setup () {
-  //centering canvas to web window
-  let gameWorld = createCanvas(1440, 1080);
-  gameWorld.position((windowWidth-width)/2, (windowHeight-height)/2);
-
   //additional setup
   rectMode(CENTER);
   frameRate(30);
 }
 
 function draw () {
+  //putting create canvas in draw makes it interactive sizing to the window
+  //centres canvas to window
+  let gameWorld = createCanvas(1440, 1080);
+  gameWorld.position((windowWidth-width)/2, (windowHeight-height)/2);
+
+  if (backgroundMusic.isPlaying() == false) {
+    backgroundMusic.loop();
+    backgroundMusic.amp(1.0);
+  }
+
   constantUI();
 
   //turn choice
@@ -75,20 +85,31 @@ function draw () {
   }
 }
 
+
+
 function keyPressed () {
+  //button menu movement
   if (keyCode === 37 || keyCode === 39) {
+    //only triggers if the player is able to move choices
     if (buttonLock == false) {
       shiftChoice = true;
     }
-  } else if (keyCode === 38 || keyCode === 40) {
+  } 
+  //item and act menu movement
+  else if (keyCode === 38 || keyCode === 40) {
     shiftAct = true;
     shiftItem = true;
-  } else if (keyCode === 13) {
+  } 
+  //enter key, selects choice by increasing choice level
+  else if (keyCode === 13) {
     choiceLevel = choiceLevel + 1;
     buttonLock = true;
-  } else if (keyCode === 8) {
+  } 
+  //backspace key, deselects choice by going back a level
+  else if (keyCode === 8) {
     buttonLock = false;
     choiceLevel = choiceLevel - 1;
+    //prevents spamming backspace by setting minimum to 1
     if (choiceLevel < 1) {
       choiceLevel = 1;
     }
@@ -102,9 +123,8 @@ function keyPressed () {
 function constantUI () {
   //background
   background(0);            //NOTE: ADD BACKGROUND ASSET
-
-
-  //TP Meter
+  
+  //TP Meter, static red meter and interactive yellow meter that displays how much
   PercentTP = 650 - (510 * (TP / 100));
 
   noStroke();
@@ -125,6 +145,7 @@ function constantUI () {
   text('%', 65, 270);
 
   //player stats
+  //position and border of player's stats change according to turn part
   if (turnPart == 0) {
     playerBorder = [0, 255, 255];
     playerPosition = 700;
@@ -138,7 +159,6 @@ function constantUI () {
   strokeWeight(5);
   rect(width/2, playerPosition, 400, 175);
 
-
   //player health bar
   noStroke();
   fill(150, 0, 0);
@@ -149,6 +169,7 @@ function constantUI () {
   rect((width/2 + 100) - (85 - (playerPercentHP * 85)), playerPosition - 30, (playerPercentHP * 170), 20);
 
   // ADD KRIS SYMBOL
+  //additional text in player stats
   fill(255);
   noStroke();
   textStyle(BOLD);
@@ -233,6 +254,7 @@ function PlayerTurn () {
 }
 
 
+
 let enemyPercent;
 
 function attack () {
@@ -269,7 +291,7 @@ function attack () {
 }
 
 let actions = [
-  //[name, TP cost, description]
+  //[name, TP cost, description, mercy gain, dialogue]
   ['Check', 0, 'enemy information', 0, 'The Flock, mechanical monstrosity staring at you. 30 Defense, 12 Attack.'],
   ['Disconnect', 16, '16 TP, disconnect camera', 30, 'You disconnected some wires! It began to move slower.'],
   ['Shutdown', 100, '100 TP, shut it down', 100, 'You overloaded it, the Flock suddenly shuts down!'],
@@ -278,7 +300,9 @@ let actions = [
 function act () {
   let textPosition = 840;
   
+  //creating menu by iterating through actions array
   for (let i = 0; i < actions.length; i++) {
+    //checks if player has enough TP for an action, greys out if not
     if (TP < actions[i][1]) {
       fill(150);
     } else {
@@ -335,7 +359,7 @@ function act () {
 }
 
 let itemList = [
-  //[itemName, health/TP gain, description]
+  //[itemName, health/TP gain, TP or HP, description]
   ['LancerCookie', 50, 0, 'Heal 50 HP'],
   ['ChocDiamond', 80, 0, 'Varied Healing'],
   ['HeartDonut', 20, 0, 'Varied Healing'],
@@ -348,13 +372,12 @@ let shiftItem = false;
 let itemSelect = 0;
 
 function item () {
-  //use a 2D array to have each item, description and healing factor
-  // remove item when used from array, and do the thingy it does
-
   let textX = 100;
   let textY = 840;
 
+  //iterating through the itemList array to make all the existing options
   for (let i = 0; i < itemList.length; i++) {
+    //if there are more than 3 options left, it puts them in a second column
     if (i == 3) {
       textX = textX + 550;
       textY = 840;
@@ -371,7 +394,9 @@ function item () {
   let itemY = [830, 905, 980, 830, 905, 980];
   let itemX = [70, 70, 70, 620, 620, 620];
 
+  //player movement in the menu, triggered by shiftItem being turned on in the keyPressed function
   if (shiftItem == true) {
+    //turns off shiftItem so it doesnt constantly loop
     shiftItem = false;
 
     if (keyCode === 38) {
@@ -380,17 +405,18 @@ function item () {
       itemSelect++
     }
 
-    //loops if presses left on the far left key, and right on the far right key
+    //loops selection if presses left on the far left key, and right on the far right key
     if (itemSelect < 0) {
       itemSelect = itemList.length - 1;
     } else if (itemSelect >= itemList.length) {
       itemSelect = 0;
     }
   }
-
+  //soul sprite as indicator
   fill(255, 0, 0);
   circle(itemX[itemSelect], itemY[itemSelect], 30);                //NOTE: REPLACE WITH ASSET
 
+  //item description of the selected item
   fill(100);
   textWrap(WORD);
   text(itemList[itemSelect][3], 1200, 840, 200);
@@ -585,6 +611,7 @@ function EnemyTurn () {
 }
 
 
+
 //enemy attack variables
 let attackX;
 let attackY;
@@ -605,7 +632,7 @@ function enemyAttack (i) {
     if (seconds % 2 == 0) {
       attackX = 720;
       attackY = random([225, 325, 425, 525]);
-      //adds to list of popUps
+      //adds to list of popUps for it to iterate through
       addPop = [attackX, attackY, seconds];
       popUps.push(addPop);
 
@@ -714,8 +741,13 @@ function playerDamage (i) {
   } else {
     playerHP = playerHP - i;
   }
-}
 
+  //check if player has died
+  if (playerHP <= 0) {
+    playerHP = 0;
+    turnPart = -1;
+  }
+}
 
 
 
@@ -738,4 +770,6 @@ function endGame () {
   fill(255);
   textSize(80);
   text(endMessage, width/2, height/2);
+  textSize(40);
+  text('Refresh Page to Retry!', width/2, height/2 + 50);
 }
