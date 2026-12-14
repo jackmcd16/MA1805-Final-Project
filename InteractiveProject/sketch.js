@@ -42,15 +42,36 @@ let turnText = [
 let actText;
 
 let backgroundMusic; 
+let krisNeutral;
+let krisDefend;
+let krisAct;
+let flockSprite;
+let soulSprite;
+
+let iconKris;
+let iconFight, iconAct, iconItem, iconMercy, iconDefend;
 
 //preload all needed sprites and audio
 function preload () {
-  backgroundMusic = loadSound('media/BGmusic.mp3')
+  backgroundMusic = loadSound('media/BGmusic.mp3');
+  krisNeutral = loadImage('media/KrisNeutral.png');
+  krisDefend = loadImage('media/KrisDefend.png');
+  krisAct = loadImage('media/KrisAct.png')
+  flockSprite = loadImage('media/FlockSprite.png');
+  soulSprite = loadImage('media/soul.png');
+
+  iconKris = loadImage('media/iconKris.png');
+  iconFight = loadImage('media/iconFight.png');
+  iconAct = loadImage('media/iconAct.png');
+  iconItem = loadImage('media/iconItem.png');
+  iconMercy = loadImage('media/iconMercy.png');
+  iconDefend = loadImage('media/iconDefend.png');
 }
 
 function setup () {
   //additional setup
   rectMode(CENTER);
+  imageMode(CENTER);
   frameRate(30);
 }
 
@@ -58,11 +79,11 @@ function draw () {
   //putting create canvas in draw makes it interactive sizing to the window
   //centres canvas to window
   let gameWorld = createCanvas(1440, 1080);
-  gameWorld.position((windowWidth-width)/2, (windowHeight-height)/2);
+  gameWorld.position((windowWidth-width)/2, (windowHeight-height)/2 + 50);
 
   if (backgroundMusic.isPlaying() == false) {
     backgroundMusic.loop();
-    backgroundMusic.amp(1.0);
+    backgroundMusic.amp(0.5);
   }
 
   constantUI();
@@ -168,7 +189,6 @@ function constantUI () {
   fill(0, 255, 255);
   rect((width/2 + 100) - (85 - (playerPercentHP * 85)), playerPosition - 30, (playerPercentHP * 170), 20);
 
-  // ADD KRIS SYMBOL
   //additional text in player stats
   fill(255);
   noStroke();
@@ -176,6 +196,7 @@ function constantUI () {
   textSize(35);
   textAlign(LEFT);
   text('KRIS', width/2 - 140, playerPosition - 30);
+  image(iconKris, width/2 - 170, playerPosition - 42);
 
   textSize(20);
   text('HP', width/2 - 20, playerPosition - 22);
@@ -186,6 +207,20 @@ function constantUI () {
   stroke(255);
   strokeWeight(5);
   rect(width/2, 900, 1380, 300);
+
+
+  //kris sprite
+  if (defending == false) {
+    if (playerChoice == 1 && choiceLevel == 3) {
+      image(krisAct, 300, 400, 350, 350);
+    } else {
+      image(krisNeutral, 300, 400, 350, 350);
+    }
+  } else {
+    image(krisDefend, 300, 400, 350, 350);
+  }
+  //enemy sprite
+  image(flockSprite, 1130, 400, 600, 600);
 }
 
 
@@ -204,6 +239,13 @@ function PlayerTurn () {
   rect(width/2, 715, 50, 40);
   rect(width/2 + 65, 715, 50, 40);
   rect(width/2 + 130, 715, 50, 40);
+
+  //icons
+  image(iconFight, width/2 - 130, 715);
+  image(iconAct, width/2 - 65, 715);
+  image(iconItem, width/2, 715);
+  image(iconMercy, width/2 + 65, 715);
+  image(iconDefend, width/2 + 130, 715);
 
   //check if arrows are pressed
   if (shiftChoice == true) {
@@ -225,6 +267,7 @@ function PlayerTurn () {
   
   //active button
   stroke(255, 240, 0);
+  noFill();
   rect(width/2 + buttonX[playerChoice], 715, 50, 40);
 
 
@@ -272,7 +315,7 @@ function attack () {
   text('The Flock', 100, 840);
 
   fill(255, 0, 0);
-  circle(70, 830, 30);               //NOTE: REPLACE WITH ASSET
+  image(soulSprite, 70, 830);
 
   enemyBars();
 
@@ -336,7 +379,7 @@ function act () {
   }
 
   fill(255, 0, 0);
-  circle(70, actX[actSelect], 30);               //NOTE: REPLACE WITH ASSET
+  image(soulSprite, 70, actX[actSelect]);
 
   fill(100);
   textWrap(WORD);
@@ -414,7 +457,7 @@ function item () {
   }
   //soul sprite as indicator
   fill(255, 0, 0);
-  circle(itemX[itemSelect], itemY[itemSelect], 30);                //NOTE: REPLACE WITH ASSET
+  image(soulSprite, itemX[itemSelect], itemY[itemSelect]);
 
   //item description of the selected item
   fill(100);
@@ -453,7 +496,7 @@ function spare () {
   text('The Flock', 100, 840);
 
   fill(255, 0, 0);
-  circle(70, 830, 30);                //NOTE: REPLACE WITH ASSET
+  image(soulSprite, 70, 830);
 
   enemyBars();
 
@@ -570,7 +613,7 @@ function EnemyTurn () {
   //creates soul at new position
   fill(255, 0, 0);
   noStroke();
-  circle(playerX, playerY, 30);               //NOTE: REPLACE WITH ASSET
+  image(soulSprite, playerX, playerY);
 
   enemyAttack(cycle);
 
